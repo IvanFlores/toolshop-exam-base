@@ -222,61 +222,110 @@ initial script or from your implementation.
 **T1. Auto-waiting.** Which checks (*actionability checks*) does Playwright run before executing
 a `click()`? Why does that make `waitForTimeout()` unnecessary?
 
-> Answer:
+> Answer: Before `click()` Playwright waits until the locator resolves to exactly **one** element that is
+> **attached**, **visible**, **stable** (not animating), **enabled** and **receives events** (not covered by
+> another element), retrying until the action timeout. The action itself already waits as long as needed and
+> no longer. `waitForTimeout(2000)` before clicking `#btn-add-to-cart` either wastes 2 s or is too short on a
+> slow run; auto-wait plus a web-first assertion on the result (badge = `1`) replaces it.
 
 **T2. Web-first assertions.** What is the difference between
 `expect(await locator.textContent()).toBe('1')` and `await expect(locator).toHaveText('1')`?
 Which one reduces flakiness, and why?
 
-> Answer:
+> Answer: The first reads the text **once**, immediately, and compares a plain string: if the cart badge
+> updates 200 ms later (async cart API) the test fails, or gets `null` if the badge is not rendered yet. The
+> second is a web-first assertion: it re-queries the locator and **retries** until the text is `1` or the
+> expect timeout expires. The second reduces flakiness because it waits for the expected state instead of
+> sampling it at an arbitrary moment (TC01 step 4: `expect(navBar.cartQuantity).toHaveText('1')`).
 
 **T3. Locators.** Rank from most to least recommended and justify:
 `locator('.card').first()` · `getByRole('button', { name: 'Add to cart' })` ·
 `getByTestId('add-to-cart')` · `locator('//div[3]/button')`.
 When is it acceptable to use CSS or XPath?
 
-> Answer:
+> Answer: 1) `getByTestId('add-to-cart')`: explicit test contract (`data-test`) that Toolshop exposes, immune
+> to text and style changes. 2) `getByRole('button', { name: 'Add to cart' })`: user-facing and accessible, but
+> breaks on copy changes or translations (Toolshop has 7 languages). 3) `locator('.card').first()`: styling
+> class plus position, picks whatever comes first (today an out-of-stock product). 4) `//div[3]/button`:
+> absolute structural XPath, breaks with any layout change. CSS/XPath is acceptable only when no test id, role,
+> label or text identifies the element (e.g. a third-party widget), and then with a comment explaining why.
 
 **T4. Strict mode.** What is a *strict mode violation* in Playwright? Explain why it happens when
 running the initial script and how you fixed it.
 
-> Answer:
+> Answer: Locators are strict: an action on a locator that resolves to **more than one** element throws
+> instead of guessing. In the initial script `locator('button.btn-secondary')` matched 2 buttons, `Filters`
+> (`data-test="filters"`) and `Search` (`data-test="search-submit"`), so line 10 failed. I fixed it by
+> targeting the unique test id `getByTestId('search-submit')`, not by adding `.first()`, which would only hide
+> the ambiguity.
 
 **T5. Network vs. UI synchronization.** When would you use `page.waitForResponse()` and when a
 UI assertion (`toBeVisible`, `toHaveURL`, `toHaveCount`)? Give an example in Toolshop.
 
-> Answer:
+> Answer: UI assertions are the default because they check what the user sees (`toHaveURL('/checkout')` after
+> opening the cart, `toHaveCount(1)` for the cart rows). `waitForResponse()` is for when the UI is ambiguous
+> while loading or I need the API result itself. In Toolshop the search caption appears while the old product
+> list is still displayed, so `HomePage.search()` waits for the `/products/search` response for that term
+> (registered before clicking) and the spec then asserts the `search_completed` container: network for
+> "request finished", UI for "the user sees the result".
 
 **T6. Page Object Model.** What should a Page Object contain and what should it not contain (for
 example, assertions)? What concrete benefit does it give if the cart UI changes?
 
-> Answer:
+> Answer: It should contain the locators of one page or component (as getters) and the user actions on it
+> (`search()`, `addToCart()`, `fillBillingAddress()`). It should not contain assertions, test data or test-flow
+> decisions; those belong to the spec, so failures point to the requirement. If the cart UI changes (e.g.
+> `line-price` is renamed), only `src/pages/CartPage.ts` changes and both TC01 and TC02 keep working without
+> touching the specs.
 
 **T7. Fixtures.** What advantage do Playwright *fixtures* have over `beforeEach`/`afterEach`?
 Describe a fixture with *setup* and *teardown* that would be useful for these tests (for example,
 for the cart).
 
-> Answer:
+> Answer: Fixtures are on demand (only tests that request them pay the cost), composable, typed, can be test-
+> or worker-scoped, and keep setup and teardown together around `await use()`, with teardown guaranteed even
+> when the test fails. Example: a `cartWithProduct` fixture. **Setup**: create a cart with `POST /carts`, add
+> the product with `POST /carts/{id}` through the API, store the cart id in the browser session, then
+> `await use(cart)`. **Teardown**: `DELETE /carts/{id}`. Tests that need a filled cart then start directly on
+> `/checkout`.
 
 **T8. Independence and test data.** Everyone uses the same `customer@…` account and tests run in
 parallel (`fullyParallel: true`). What risk does this create for the cart and the checkout? Why
 should the expected price and the credentials not be *hardcoded* in the test, and where would you
 get the expected price from deterministically?
 
-> Answer:
+> Answer: A shared account is shared state: parallel runs (mine or other students) can add items, change the
+> address or place orders at the same time, so counts, totals and the order list become unpredictable. I
+> mitigate it with a fresh browser context per test (session-scoped cart) and assertions on *my* row, not on
+> global lists. Hardcoded prices break when the catalogue changes, and hardcoded credentials leak secrets and
+> tie the code to one environment. The expected price should come from the source of truth: `GET /products/{id}`
+> through the API or, as I do, captured from the catalogue card at runtime.
 
 **T9. API for setup.** How would you use the Toolshop API (Swagger) to make TC02 faster and more
 stable? Which part of the flow must still be validated through the UI?
 
-> Answer:
+> Answer: Log in with `POST /users/login` and inject the token into storage (or reuse a `storageState`), look up
+> the product with the products API, and create the cart and add the item with `POST /carts` and
+> `POST /carts/{id}`. That removes about 10 s of UI steps (login alone took 7.3 s in my report) and their
+> flakiness. The part under test must stay in the UI: cart review, the checkout steps, billing address, payment
+> method, "Payment was successful" and the order confirmation with the invoice number.
 
 **T10. Responsible AI usage.** Name two risks of accepting AI-generated automation code without
 review, and how you detected or mitigated them in this exam.
 
-> Answer:
+> Answer: 1) **Invented or outdated selectors and API assumptions**: the AI assumed `GET` for the search
+> request and old address ids. I detected them by inspecting the live DOM and network before coding and by
+> running the tests (the `GET` filter timed out). 2) **Tests that pass without verifying the requirement**
+> (a badge-only check, or `.first()` silencing strict mode). I mitigated it by writing the TCs with exact
+> expected results first, reviewing that every spec step asserts its expected result, and running the suite
+> 3 times in parallel to prove stability.
 
 ---
 
 ## Final comments (optional)
 
-`<known limitations, improvements you would make with more time, difficulties you faced>`
+- TC02 creates a real order on the shared demo account (accepted postcondition; customers cannot delete
+  orders). With more time I would move TC02's login and cart setup to the API (T9) and automate TC03
+  (no results) as a negative test.
+- The public demo API is sometimes slow; the 10 s assertion timeout is the only timing change, justified in
+  `playwright.config.ts`.
