@@ -29,18 +29,23 @@ hardcoded in the specs: prices and names are captured at runtime (`{productName}
 | Requirement | `REQ-1 Search and cart` |
 | Objective | Verify that a visitor can find a product with the search box, add it to the cart, and that the cart shows the **same product, quantity 1, unit price, line total and cart total** as the catalogue. Protects the core revenue path (wrong price/quantity in the cart = wrong order). |
 | Type | Positive (happy path) |
-| Preconditions | Anonymous visitor in a fresh browser context (empty cart, no session). Product *Pliers* exists and is in stock (*observed 2026-12-03*: id `01M8XWDS301XZ8MQR2E11K3S4E`). |
-| Test data | Search term `Pliers` (`src/data/products.ts`). Quantity `1` (default). Expected price = `{unitPrice}` **captured from the search-result card** of the exact product *Pliers* (*observed* `$12.01`) — the catalogue is the oracle, so a price change in the DB does not break the test. |
-| Postconditions | One cart (session-scoped) with 1 × Pliers is left in the browser context; it is discarded when the context closes — no cleanup needed. |
+| Preconditions | Anonymous visitor in a fresh browser context (empty cart, no session). Product *Slip Joint Pliers* exists and is in stock (*observed 2026-12-03*: id `01M8XZVNB83NAS99CXNN96SJD7`). |
+| Test data | Search term `Pliers`, product `Slip Joint Pliers` (`src/data/products.ts`). Quantity `1` (default). Expected price = `{unitPrice}` **captured from the search-result card** of the exact product *Slip Joint Pliers* (*observed* `$9.17`) — the catalogue is the oracle, so a price change in the DB does not break the test. |
+| Postconditions | One cart (session-scoped) with 1 × Slip Joint Pliers is left in the browser context; it is discarded when the context closes — no cleanup needed. |
 
 | # | Step (one action) | Expected result (exact and verifiable) |
 |---|---|---|
 | 1 | Open `/` | URL is `/`; search box (`search-query`) visible; at least one product card visible |
-| 2 | Type `Pliers` in the search box and click **Search** | `GET /products/search?q=Pliers` returns 200; caption `Searched for: Pliers`; every result name contains "Pliers"; card *Pliers* visible with price `{unitPrice}` (e.g. `$12.01`) |
-| 3 | Open the card whose name is exactly `Pliers` | URL matches `/product/{id}`; heading `product-name` = `Pliers`; `unit-price` = `{unitPrice}` without `$`; quantity input = `1` |
+| 2 | Type `Pliers` in the search box and click **Search** | `GET /products/search?q=Pliers` returns 200; caption `Searched for: Pliers`; every result name contains "Pliers"; card *Slip Joint Pliers* visible with price `{unitPrice}` (e.g. `$9.17`) |
+| 3 | Open the card whose name is exactly `Slip Joint Pliers` | URL matches `/product/{id}`; heading `product-name` = `Slip Joint Pliers`; `unit-price` = `{unitPrice}` without `$`; quantity input = `1` |
 | 4 | Click **Add to cart** | Toast `Product added to shopping cart.` visible; cart badge (`cart-quantity`) = `1` |
 | 5 | Click the cart icon (`nav-cart`) | URL is `/checkout`; exactly 1 cart row |
-| 6 | Read the cart row and total | `product-title` = `Pliers`; `product-quantity` value = `1`; `product-price` = `{unitPrice}`; `line-price` = `{unitPrice}` × 1; `cart-total` = `{unitPrice}` |
+| 6 | Read the cart row and total | `product-title` = `Slip Joint Pliers`; `product-quantity` value = `1`; `product-price` = `{unitPrice}`; `line-price` = `{unitPrice}` × 1; `cart-total` = `{unitPrice}` |
+
+> Data note (observed 2026-12-03): the product was first *Pliers* (`$12.01`). During the day *Pliers*,
+> *Combination Pliers* and *Long Nose Pliers* went **out of stock** on the shared demo, because every TC02
+> run (mine and other students') places a real order. The test now uses *Slip Joint Pliers* from the same
+> `Pliers` search. Only `src/data/products.ts` changed.
 
 #### TC02 — Authenticated user completes the checkout up to the order confirmation
 
@@ -50,18 +55,24 @@ hardcoded in the specs: prices and names are captured at runtime (`{productName}
 | Objective | Verify that a signed-in customer can go from the cart through the 4 checkout steps (Cart → Sign in → Billing address → Payment) and gets a successful payment and an order confirmation with an invoice number. |
 | Type | Positive (happy path, end-to-end) |
 | Preconditions | Account `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD` exists (read from `.env`, never written in code). Fresh browser context. The product to buy is in stock. |
-| Test data | Credentials: `.env` (Secret). Product: `Pliers` (Reference, searched like TC01). Billing address: `src/data/checkout.ts` (country, postal code, house number, street, city, state). Payment method: `Cash on Delivery` (needs no extra card data → no sensitive data in the repo). |
+| Test data | Credentials: `.env` (Secret). Product: `Slip Joint Pliers` (Reference, searched like TC01). Billing address (`src/data/checkout.ts`): `Austria`, `1160`, house `98`, `Sophie-Zauner-Straße`, `Linz`, `Salzburg`. These are exactly what Toolshop's `GET /postcode-lookup` returns for AT 1160 / 98; `POST /invoices` rejects any other city/state with 422 (*observed*: `Vienna` and `Wien` were rejected). Payment method: `Cash on Delivery` (needs no extra card data → no sensitive data in the repo). |
 | Postconditions | A new order/invoice is created for the shared customer account (accepted side effect on a public demo; no delete endpoint for customers). Cart is emptied by the order. |
 
 | # | Step (one action) | Expected result (exact and verifiable) |
 |---|---|---|
 | 1 | Open `/auth/login` and sign in with `.env` credentials | URL is `/account`; heading `My account`; user menu (`nav-menu`) visible |
-| 2 | Search `Pliers`, open the product and click **Add to cart** | Cart badge = `1`; `{unitPrice}` captured from the product page |
+| 2 | Search `Pliers`, open *Slip Joint Pliers* and click **Add to cart** | Cart badge = `1`; `{unitPrice}` captured from the product page |
 | 3 | Open the cart and click **Proceed to checkout** (`proceed-1`) | Step 2 shows the user is already logged in; `proceed-2` visible |
 | 4 | Click **Proceed to checkout** (`proceed-2`) | Billing address form visible (`street`, `city`, `state`, `country`, `postal_code`) |
-| 5 | Fill/verify the billing address and click **Proceed to checkout** (`proceed-3`) | Payment form visible (`payment-method`) |
-| 6 | Select `Cash on Delivery` and click **Confirm** (`finish`) | `payment-success-message` = `Payment was successful` |
-| 7 | Click **Confirm** (`finish`) again | Order confirmation visible: text `Thanks for your order! Your invoice number is INV-<digits>`; invoice number matches `/INV-\d+/` |
+| 5 | Fill the billing address and click **Proceed to checkout** (`proceed-3`) | `street`, `city`, `state` still hold the test values (not replaced by the postcode lookup); payment form visible (`payment-method`) |
+| 6 | Select `Cash on Delivery` and click **Confirm** (`finish`) | `POST /payment/check` succeeds; `payment-success-message` = `Payment was successful` |
+| 7 | Click **Confirm** (`finish`) again | `POST /invoices` succeeds and its request carries the test address; response `invoice_number` matches `/^INV-\d+$/`; confirmation shows `Thanks for your order!` and `Your invoice number is <that invoice_number>` |
+
+> Design note (observed): when country, postal code or house number change (also when the shared account's
+> profile pre-fills them), the app calls `GET /postcode-lookup` and overwrites street, city and state with
+> **every** response, in arrival order. TC02 answers that lookup with its own address (`page.route`), which
+> equals the real lookup, so the submitted address no longer depends on timing or on the profile other
+> students last saved. Address autocomplete is not part of REQ-2.
 
 #### TC03 (optional, negative) — Search with no results
 
@@ -133,12 +144,12 @@ One row per problem in table 1.2 (same ID).
 | P01 | Target the Search button through the app's test contract instead of a shared Bootstrap class. | `testIdAttribute: 'data-test'` + `getByTestId('search-submit')` | `playwright.config.ts:26` · `src/pages/HomePage.ts:10` |
 | P02 | Target the search box through its test id. | `getByTestId('search-query')` | `src/pages/HomePage.ts:6` |
 | P03 | Select the product **by its exact name** inside the completed results, never by position. | `getByRole('link').filter({ has: getByRole('heading', { name, exact: true }) })` scoped to `search_completed` | `src/pages/HomePage.ts:31-35` · used at `tests/cart/TC01-search-and-add-to-cart.spec.ts:56` |
-| P04 | Delete every fixed wait; after each action wait for the state that proves it finished. | Actionability auto-wait + web-first assertions (`toHaveURL`, `toBeVisible`, `toHaveText`) | Every `test.step` in `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` and `tests/checkout/TC02-checkout-authenticated-user.spec.ts:31-85` |
+| P04 | Delete every fixed wait; after each action wait for the state that proves it finished. | Actionability auto-wait + web-first assertions (`toHaveURL`, `toBeVisible`, `toHaveText`) | Every `test.step` in `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` and `tests/checkout/TC02-checkout-authenticated-user.spec.ts:38-110`; checkout API waits in `src/pages/CheckoutPage.ts:103-121` |
 | P05 | Synchronise the search on the network result **for that term**, then on the `search_completed` container; also wait for the product list on page load. | `page.waitForResponse()` registered before the action (matches path + body `q`; Toolshop uses the HTTP `QUERY` method) · `expect(searchResults).toBeVisible()` | `src/pages/HomePage.ts:45-51`, `:58-67` · `tests/cart/TC01-search-and-add-to-cart.spec.ts:38-42` |
 | P06 | Use the test contract for Add to cart. | `getByTestId('add-to-cart')` | `src/pages/ProductPage.ts:17` |
 | P07 | Use the test contract for the cart badge. | `getByTestId('cart-quantity')` | `src/pages/NavBar.ts:10` |
 | P08 | Replace the one-shot read with a retrying, web-first assertion. | `await expect(navBar.cartQuantity).toHaveText('1')` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:66` |
-| P09 | Cover the full requirement: page loaded, all search results match, right product opened, toast + badge, then **cart row title, quantity, unit price, line total and cart total**; TC02 covers checkout up to the invoice. | `toHaveText`, `toHaveValue`, `toHaveCount`; captured `{unitPrice}` compared on every screen | `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` · `tests/checkout/TC02-checkout-authenticated-user.spec.ts:80-84` |
+| P09 | Cover the full requirement: page loaded, all search results match, right product opened, toast + badge, then **cart row title, quantity, unit price, line total and cart total**; TC02 covers checkout up to the invoice. | `toHaveText`, `toHaveValue`, `toHaveCount`; captured `{unitPrice}` compared on every screen | `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` · `tests/checkout/TC02-checkout-authenticated-user.spec.ts:93-110` |
 | P10 | Navigate with relative paths resolved against `baseURL` from `.env`. | `page.goto('/')` via `BasePage.navigate()` | `src/pages/BasePage.ts:7-9` · `playwright.config.ts:24` |
 | P11 | Move inputs to typed data modules; never hardcode the expected price, capture it from the catalogue at runtime. Each test runs in a fresh browser context (empty cart). | `src/data/*.ts`, `parsePrice` / `formatPrice`, default per-test context | `src/data/products.ts` · `src/data/checkout.ts` · `tests/cart/TC01-search-and-add-to-cart.spec.ts:51-52` |
 | P12 | Page Object Model (locators as getters, actions only, no assertions) injected through fixtures; numbered `test.step`s that mirror the TC tables; credentials through a typed env module. | `test.extend<Pages>()`, `test.step()`, `src/config/env.ts` | `tests/fixtures.ts:23-30` · `src/pages/*.ts` · `src/config/env.ts` |
@@ -187,16 +198,18 @@ One row per problem in table 1.2 (same ID).
 > Note: `textContent()` is used once per spec only to **capture** `{unitPrice}`, right after a web-first
 > `toHaveText(/^\$\d+\.\d{2}$/)` assertion has proven the value is rendered. It is never used to assert.
 
-**Execution evidence** (`npx playwright test tests/cart tests/checkout`, 2026-12-03):
+**Execution evidence** (`npx playwright test tests/cart tests/checkout`, 2026-12-03, after the product and
+address changes):
 
 ```text
 Running 2 tests using 2 workers
-  ok 1 [chromium] › tests\cart\TC01-search-and-add-to-cart.spec.ts:19:3 › Cart › TC01 - user can search a product and add it to the cart (10.4s)
-  ok 2 [chromium] › tests\checkout\TC02-checkout-authenticated-user.spec.ts:19:3 › Checkout › TC02 - authenticated user can complete the checkout (14.9s)
-  2 passed (16.3s)
+  2 passed (13.1s)
 ```
 
-Stability check (`npx playwright test tests/cart tests/checkout --repeat-each=3 --workers=2`): **6 passed (36.1s)**.
+Stability: before the changes, `--repeat-each=3 --workers=2` gave **6 passed (36.1s)**. Later in the day,
+TC02 failed with 3 parallel workers on the shared demo. That is how the postcode-lookup race and the 422
+were found (AI adjustment 5). I did not repeat the stability run after the fix: each passing TC02 places a
+real order and uses up stock that other students need (AI adjustment 6).
 
 HTML report: screenshot in `evidence/report.png` — [x] included
 (plus `evidence/report-tc01-steps.png` and `evidence/report-tc02-steps.png` with the step breakdown).
@@ -211,6 +224,8 @@ In addition to the `// AI-ADJUSTMENT:` comment in each spec, summarize here:
 | 2 | Wait for the home product cards with the default 5 s assertion timeout | Failed once: the public demo API answered in more than 5 s and the cards rendered empty | Wait for the `/products` response in `HomePage.open()` and raise `expect.timeout` to 10 s with a justification comment |
 | 3 | Synchronise the search on the `Searched for: …` caption and click the first card | Observed: the caption appears while the old 9 cards are still shown, and the first "Pliers" card is *Combination Pliers* (out of stock) | Wait for `search_completed` and select the card by its exact heading name |
 | 4 | Billing address fields from older Toolshop docs (`address`, `postcode`) | The live form has `country` (select), `postal_code`, `house_number`, `street`, `city`, `state` | Wrote `CheckoutPage` and `src/data/checkout.ts` against the observed test ids |
+| 5 | Type a made-up address (`Test street`, `Vienna`) right after postal code + house number; assert only the confirmation text | With 3 workers TC02 failed with "Thanks for your order!" not found. Waiting on `POST /invoices` showed the real error: 422 "city does not belong to the selected country". `GET /postcode-lookup` overwrites street/city/state when its responses arrive (runs that passed were sending the lookup's `Linz`), and the server only accepts the lookup's address | Stub the lookup with the test address (`CheckoutPage.stubPostcodeLookup`), use the lookup's real values as test data, wait for `POST /payment/check` and `POST /invoices`, and assert the address sent and that the UI invoice number equals the API `invoice_number` |
+| 6 | Keep *Pliers* as the test product | It went out of stock on the shared demo (every passing TC02 places a real order, mine and other students') | Switched to *Slip Joint Pliers* in `src/data/products.ts` only; ran TC02 sparingly after that |
 
 ---
 
@@ -297,7 +312,9 @@ get the expected price from deterministically?
 > Answer: A shared account is shared state: parallel runs (mine or other students) can add items, change the
 > address or place orders at the same time, so counts, totals and the order list become unpredictable. I
 > mitigate it with a fresh browser context per test (session-scoped cart) and assertions on *my* row, not on
-> global lists. Hardcoded prices break when the catalogue changes, and hardcoded credentials leak secrets and
+> global lists. I saw this happen today: shared orders used up the stock of *Pliers*, and the checkout form
+> pre-fills from the shared profile, which is why TC02 answers the postcode lookup with its own address.
+> Hardcoded prices break when the catalogue changes, and hardcoded credentials leak secrets and
 > tie the code to one environment. The expected price should come from the source of truth: `GET /products/{id}`
 > through the API or, as I do, captured from the catalogue card at runtime.
 
@@ -327,5 +344,8 @@ review, and how you detected or mitigated them in this exam.
 - TC02 creates a real order on the shared demo account (accepted postcondition; customers cannot delete
   orders). With more time I would move TC02's login and cart setup to the API (T9) and automate TC03
   (no results) as a negative test.
+- Each passing TC02 run uses up stock on the shared demo. That is why I switched products and did not
+  repeat stability runs. An API-created order per run, or a private Toolshop instance (Docker), would
+  remove this shared-state problem.
 - The public demo API is sometimes slow; the 10 s assertion timeout is the only timing change, justified in
   `playwright.config.ts`.
