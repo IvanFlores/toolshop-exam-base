@@ -1,6 +1,6 @@
-// ⚠️ SCRIPT INICIAL (record / código legado) — NO MODIFICAR ESTE ARCHIVO.
-// Es el insumo del Ejercicio 1.2 (Auditoría). Tu implementación va en tests/cart/ y tests/checkout/.
-// Puedes ejecutarlo con `npm run test:legacy` para observar su comportamiento.
+// ⚠️ INITIAL SCRIPT (recording / legacy code) — DO NOT MODIFY THIS FILE.
+// It is the input for Exercise 1.2 (Audit). Your implementation goes in tests/cart/ and tests/checkout/.
+// You can run it with `npm run test:legacy` to observe its behavior.
 import { test, expect } from '@playwright/test';
 
 test('User can add a product to cart', async ({ page }) => {

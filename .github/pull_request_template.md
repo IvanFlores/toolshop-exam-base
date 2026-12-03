@@ -1,28 +1,28 @@
-<!-- Título del PR: [Examen Final] Apellido Nombre -->
+<!-- PR title: [Final Exam] Lastname Firstname -->
 
-## Estudiante
+## Student
 
-- **Nombre:** <!-- Apellido Nombre -->
-- **Rama:** <!-- exam/apellido-nombre -->
+- **Name:** <!-- Lastname Firstname -->
+- **Branch:** <!-- exam/lastname-firstname -->
 
-## Checklist de entrega
+## Submission checklist
 
-- [ ] `ENTREGA.md` completo: 1.1 Casos de prueba · 1.2 Auditoría · 2.1 Propuesta · 2.2 Implementación · Parte teórica
-- [ ] `tests/cart/TC01-…` implementado y pasando
-- [ ] `tests/checkout/TC02-…` implementado y pasando
-- [ ] Sin `waitForTimeout` · selectores recomendados · aserciones web-first
-- [ ] Comentario `// IA-AJUSTE:` en cada spec (o "No se usó IA" en `ENTREGA.md`)
-- [ ] `npm run typecheck` sin errores
-- [ ] Captura del reporte en `evidence/report.png`
-- [ ] No modifiqué `tests/legacy/initial-script.spec.ts`
-- [ ] Commits con formato `tipo(scope): descripción`
+- [ ] `SUBMISSION.md` complete: 1.1 Test cases · 1.2 Audit · 2.1 Proposal · 2.2 Implementation · Theory section
+- [ ] `tests/cart/TC01-…` implemented and passing
+- [ ] `tests/checkout/TC02-…` implemented and passing
+- [ ] No `waitForTimeout` · recommended locators · web-first assertions
+- [ ] `// AI-ADJUSTMENT:` comment in each spec (or "No AI was used." in `SUBMISSION.md`)
+- [ ] `npm run typecheck` with no errors
+- [ ] Report screenshot in `evidence/report.png`
+- [ ] I did not modify `tests/legacy/initial-script.spec.ts`
+- [ ] Commits follow `type(scope): description`
 
-## Resultado de la ejecución
+## Execution result
 
 ```text
-<!-- pega aquí el resumen final de: npx playwright test tests/cart tests/checkout -->
+<!-- paste the final summary of: npx playwright test tests/cart tests/checkout -->
 ```
 
-## Notas para el revisor (opcional)
+## Notes for the reviewer (optional)
 
-<!-- limitaciones, decisiones que quieras destacar -->
+<!-- limitations, decisions you want to highlight -->

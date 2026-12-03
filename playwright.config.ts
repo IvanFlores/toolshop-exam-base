@@ -2,12 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Lee las variables de .env (copiar .env.example → .env)
+// Loads variables from .env (copy .env.example → .env)
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 /**
- * Configuración base del examen.
- * Puedes ajustarla (timeouts, reporters, projects…) si lo justificas en ENTREGA.md.
+ * Exam base configuration.
+ * You may adjust it (timeouts, reporters, projects…) if you justify it in SUBMISSION.md.
  * See https://playwright.dev/docs/test-configuration
  */
 export default defineConfig({

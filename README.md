@@ -1,102 +1,104 @@
-# Examen Final — Web Automation (Toolshop)
+# Final Exam — Web Automation (Toolshop)
 
-Proyecto base Playwright + TypeScript para el examen final.
-Enunciado completo: [`ENUNCIADO.md`](ENUNCIADO.md) · Formato de entrega: [`ENTREGA.md`](ENTREGA.md)
+Playwright + TypeScript base project for the final exam.
+Full exam statement: [`EXAM.md`](EXAM.md) · Submission template: [`SUBMISSION.md`](SUBMISSION.md)
 
-## 1. Preparación (≈5 min)
+## 1. Setup (~5 min)
 
 ```powershell
 npm install
 npx playwright install chromium
 Copy-Item .env.example .env
-npm run test:legacy      # ejecuta el script inicial (insumo del Ejercicio 1.2)
+npm run test:legacy      # runs the initial script (input for Exercise 1.2)
 ```
 
-## 2. Estructura
+## 2. Structure
 
 ```
 toolshop-exam-base/
-├─ playwright.config.ts        ← baseURL desde .env, solo chromium
-├─ .env.example                ← BASE_URL, API_URL, credenciales de prueba
-├─ ENUNCIADO.md                ← consignas y ponderación
-├─ ENTREGA.md                  ← plantilla que DEBES completar (Ejercicios 1 y 2)
+├─ playwright.config.ts        ← baseURL from .env, chromium only
+├─ .env.example                ← BASE_URL, API_URL, test credentials
+├─ EXAM.md                     ← tasks and weighting
+├─ SUBMISSION.md               ← template you MUST complete (Exercises 1, 2 and theory)
+├─ evidence/                   ← screenshot of the HTML report (report.png)
 └─ tests/
-   ├─ legacy/initial-script.spec.ts          ← script inicial — NO modificar
-   ├─ cart/TC01-search-and-add-to-cart.spec.ts       ← tu TC01 (Requerimiento 1)
-   └─ checkout/TC02-checkout-authenticated-user.spec.ts ← tu TC02 (Requerimiento 2)
+   ├─ legacy/initial-script.spec.ts                     ← initial script — DO NOT modify
+   ├─ cart/TC01-search-and-add-to-cart.spec.ts          ← your TC01 (Requirement 1)
+   └─ checkout/TC02-checkout-authenticated-user.spec.ts ← your TC02 (Requirement 2)
 ```
 
-Puedes agregar carpetas propias (por ejemplo `src/pages/` para Page Objects, `src/data/`
-para datos de prueba, o `tests/fixtures.ts`). Explica tu estructura en `ENTREGA.md`.
+You may add your own folders (for example `src/pages/` for Page Objects, `src/data/` for test
+data, or `tests/fixtures.ts`). Explain your structure in `SUBMISSION.md`.
 
-## 3. Comandos
+## 3. Commands
 
-| Comando | Uso |
+| Command | Use |
 |---|---|
-| `npm test` | Ejecuta todas las pruebas |
-| `npx playwright test tests/cart tests/checkout` | Ejecuta solo tu implementación |
-| `npm run test:headed` | Ejecuta con navegador visible |
-| `npm run test:ui` | Modo UI de Playwright (depuración) |
-| `npm run typecheck` | Verifica tipos de TypeScript |
-| `npm run report` | Abre el último reporte HTML |
+| `npm test` | Run all tests |
+| `npx playwright test tests/cart tests/checkout` | Run only your implementation |
+| `npm run test:headed` | Run with a visible browser |
+| `npm run test:ui` | Playwright UI mode (debugging) |
+| `npm run typecheck` | TypeScript type check |
+| `npm run report` | Open the last HTML report |
 
-## 4. Reglas de implementación
+## 4. Implementation rules
 
-- Prohibido `page.waitForTimeout()`.
-- Selectores recomendados por Playwright (`getByTestId`, `getByRole`, `getByLabel`, `getByPlaceholder`…).
-  Toolshop expone atributos `data-test` → configura `testIdAttribute: 'data-test'` en
-  `playwright.config.ts` si vas a usar `getByTestId`.
-- Aserciones web-first (`await expect(locator).toHaveText(...)`, `toBeVisible()`, `toHaveURL()`…).
-- Sin credenciales en el código: léelas de `process.env`.
-- Si usaste IA, incluye en cada spec un comentario `// IA-AJUSTE: ...` con lo que corregiste a mano.
+- `page.waitForTimeout()` is forbidden.
+- Use Playwright-recommended locators (`getByTestId`, `getByRole`, `getByLabel`, `getByPlaceholder`…).
+  Toolshop exposes `data-test` attributes → set `testIdAttribute: 'data-test'` in
+  `playwright.config.ts` if you use `getByTestId`.
+- Web-first assertions (`await expect(locator).toHaveText(...)`, `toBeVisible()`, `toHaveURL()`…).
+- No credentials in code: read them from `process.env`.
+- If you used AI, add an `// AI-ADJUSTMENT: ...` comment to each spec describing what you fixed manually.
 
-## 5. Entrega por Pull Request
+## 5. Submission via Pull Request
 
-La entrega es un **Pull Request** desde tu fork hacia este repositorio
-(`anaelince/toolshop-exam-base`, rama `main`). El PR **no se mergea**: es solo el medio de entrega y revisión.
+You submit a **Pull Request** from your fork to this repository
+(`anaelince/toolshop-exam-base`, branch `main`). The PR is **not merged**: it is only the
+submission and review channel.
 
-### 5.1 Pasos
+### 5.1 Steps
 
-1. **Fork** del repositorio en GitHub (botón *Fork*) y clona tu fork:
+1. **Fork** the repository on GitHub (*Fork* button) and clone your fork:
 
    ```powershell
-   git clone https://github.com/<tu-usuario>/toolshop-exam-base.git
+   git clone https://github.com/<your-user>/toolshop-exam-base.git
    cd toolshop-exam-base
    ```
 
-2. **Crea tu rama** con el formato `exam/<apellido>-<nombre>` (minúsculas, sin tildes ni espacios):
+2. **Create your branch** with the format `exam/<lastname>-<firstname>` (lowercase, no accents or spaces):
 
    ```powershell
    git checkout -b exam/perez-juan
    ```
 
-3. Trabaja y haz **commits pequeños** con el formato de la sección 5.2.
-4. Completa `ENTREGA.md` (Ejercicios 1 y 2 + Parte teórica) y pega la salida de
+3. Work and make **small commits** following the format in section 5.2.
+4. Complete `SUBMISSION.md` (Exercises 1 and 2 + Theory section) and paste the output of
    `npx playwright test tests/cart tests/checkout`.
-5. Agrega una captura del reporte HTML en `evidence/report.png` (no subas `playwright-report/`).
-6. **Push** de tu rama a tu fork y abre el PR hacia `anaelince/toolshop-exam-base:main`:
+5. Add a screenshot of the HTML report as `evidence/report.png` (do not commit `playwright-report/`).
+6. **Push** your branch to your fork and open the PR to `anaelince/toolshop-exam-base:main`:
 
    ```powershell
    git push -u origin exam/perez-juan
    ```
 
-   - **Título del PR:** `[Examen Final] Pérez Juan`
-   - La descripción usa la plantilla automática — complétala.
-7. La hora del **último commit** antes del cierre es la hora de entrega. Commits posteriores no se evalúan.
+   - **PR title:** `[Final Exam] Perez Juan`
+   - The description uses the automatic template — complete it.
+7. The time of your **last commit** before the deadline is your submission time. Later commits are not graded.
 
-### 5.2 Formato de commits (Conventional Commits)
+### 5.2 Commit format (Conventional Commits)
 
-`tipo(scope): descripción en imperativo, minúsculas, sin punto final`
+`type(scope): description in imperative mood, lowercase, no trailing period`
 
-| Tipo | Uso |
+| Type | Use |
 |---|---|
-| `docs` | Cambios en `ENTREGA.md` (casos de prueba, auditoría, propuesta, teoría) |
-| `feat` | Nuevo test, Page Object, fixture o datos de prueba |
-| `fix` | Corrección de un test que fallaba |
-| `refactor` | Mejora de código sin cambiar el comportamiento |
-| `chore` | Configuración (`playwright.config.ts`, `package.json`, `.gitignore`) |
+| `docs` | Changes to `SUBMISSION.md` (test cases, audit, proposal, theory) |
+| `feat` | New test, Page Object, fixture or test data |
+| `fix` | Fix for a failing test |
+| `refactor` | Code improvement without changing behavior |
+| `chore` | Configuration (`playwright.config.ts`, `package.json`, `.gitignore`) |
 
-Commits esperados (como mínimo, en este orden aproximado):
+Expected commits (at minimum, roughly in this order):
 
 ```text
 docs(exam): add test case design for tc01 and tc02
@@ -108,7 +110,7 @@ docs(exam): add solution proposal and execution evidence
 docs(exam): answer theory questions
 ```
 
-### 5.3 No subir
+### 5.3 Do not commit
 
-`node_modules/` · `.env` · `test-results/` · `playwright-report/` (ya están en `.gitignore`).
-Tampoco modifiques `tests/legacy/initial-script.spec.ts`.
+`node_modules/` · `.env` · `test-results/` · `playwright-report/` (already in `.gitignore`).
+Do not modify `tests/legacy/initial-script.spec.ts` either.

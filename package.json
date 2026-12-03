@@ -1,7 +1,7 @@
 {
   "name": "toolshop-exam-base",
   "version": "1.0.0",
-  "description": "Proyecto base del examen final de Web Automation — Playwright + TypeScript contra Toolshop (practicesoftwaretesting.com).",
+  "description": "Final exam base project for Web Automation — Playwright + TypeScript against Toolshop (practicesoftwaretesting.com).",
   "private": true,
   "scripts": {
     "test": "playwright test",

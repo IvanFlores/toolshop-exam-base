@@ -1,3 +1,3 @@
-# Evidencia
+# Evidence
 
-Guarda aquí la captura del reporte HTML (`report.png`) y cualquier otra evidencia de ejecución.
+Save the HTML report screenshot here (`report.png`) and any other execution evidence.
