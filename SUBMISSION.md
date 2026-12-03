@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Student | `<full name>` |
-| Date | `<YYYY-MM-DD>` |
-| Branch | `exam/<lastname>-<firstname>` |
-| Pull Request | `<URL of the PR to anaelince/toolshop-exam-base>` |
-| AI tool(s) used | `<none / Claude / Copilot / ChatGPT / Kiro …>` |
-| Guide prompt used | `<none / Guide Prompt 1 / Guide Prompt 2 / both>` |
+| Student | Ivan Flores Mendizabal |
+| Date | 2026-12-03 |
+| Branch | `exam/flores-ivan` |
+| Pull Request | _added when the PR is opened (09:45-10:00)_ |
+| AI tool(s) used | Claude (Claude Code) |
+| Guide prompt used | both (lean adaptation of my TC-lifecycle specify/automate prompts) |
 
 > Complete **every** section. Delete the `<...>` placeholder text.
 > Anything not in this file or in the repository is not graded.
@@ -130,46 +130,76 @@ One row per problem in table 1.2 (same ID).
 
 | ID | Recommended technical solution | Playwright API / technique | Where it is applied (file:line) |
 |---|---|---|---|
-| P01 | `<how you solve it>` | `<e.g. getByPlaceholder, expect().toBeVisible(), waitForResponse>` | `<tests/cart/TC01-...spec.ts:NN>` |
-| P02 | | | |
-| P03 | | | |
-| P04 | | | |
-| P05 | | | |
-| P06 | | | |
-| P07 | | | |
-| P08 | | | |
+| P01 | Target the Search button through the app's test contract instead of a shared Bootstrap class. | `testIdAttribute: 'data-test'` + `getByTestId('search-submit')` | `playwright.config.ts:26` · `src/pages/HomePage.ts:10` |
+| P02 | Target the search box through its test id. | `getByTestId('search-query')` | `src/pages/HomePage.ts:6` |
+| P03 | Select the product **by its exact name** inside the completed results, never by position. | `getByRole('link').filter({ has: getByRole('heading', { name, exact: true }) })` scoped to `search_completed` | `src/pages/HomePage.ts:31-35` · used at `tests/cart/TC01-search-and-add-to-cart.spec.ts:56` |
+| P04 | Delete every fixed wait; after each action wait for the state that proves it finished. | Actionability auto-wait + web-first assertions (`toHaveURL`, `toBeVisible`, `toHaveText`) | Every `test.step` in `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` and `tests/checkout/TC02-checkout-authenticated-user.spec.ts:31-85` |
+| P05 | Synchronise the search on the network result **for that term**, then on the `search_completed` container; also wait for the product list on page load. | `page.waitForResponse()` registered before the action (matches path + body `q`; Toolshop uses the HTTP `QUERY` method) · `expect(searchResults).toBeVisible()` | `src/pages/HomePage.ts:44-52`, `:57-69` · `tests/cart/TC01-search-and-add-to-cart.spec.ts:38-42` |
+| P06 | Use the test contract for Add to cart. | `getByTestId('add-to-cart')` | `src/pages/ProductPage.ts:17` |
+| P07 | Use the test contract for the cart badge. | `getByTestId('cart-quantity')` | `src/pages/NavBar.ts:10` |
+| P08 | Replace the one-shot read with a retrying, web-first assertion. | `await expect(navBar.cartQuantity).toHaveText('1')` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:66` |
+| P09 | Cover the full requirement: page loaded, all search results match, right product opened, toast + badge, then **cart row title, quantity, unit price, line total and cart total**; TC02 covers checkout up to the invoice. | `toHaveText`, `toHaveValue`, `toHaveCount`; captured `{unitPrice}` compared on every screen | `tests/cart/TC01-search-and-add-to-cart.spec.ts:29-81` · `tests/checkout/TC02-checkout-authenticated-user.spec.ts:80-84` |
+| P10 | Navigate with relative paths resolved against `baseURL` from `.env`. | `page.goto('/')` via `BasePage.navigate()` | `src/pages/BasePage.ts:7-9` · `playwright.config.ts:24` |
+| P11 | Move inputs to typed data modules; never hardcode the expected price, capture it from the catalogue at runtime. Each test runs in a fresh browser context (empty cart). | `src/data/*.ts`, `parsePrice` / `formatPrice`, default per-test context | `src/data/products.ts` · `src/data/checkout.ts` · `tests/cart/TC01-search-and-add-to-cart.spec.ts:51-52` |
+| P12 | Page Object Model (locators as getters, actions only, no assertions) injected through fixtures; numbered `test.step`s that mirror the TC tables; credentials through a typed env module. | `test.extend<Pages>()`, `test.step()`, `src/config/env.ts` | `tests/fixtures.ts:24-31` · `src/pages/*.ts` · `src/config/env.ts` |
 
 **Design decisions** (folder structure, Page Objects, fixtures, data and credential handling):
 
-- `<decision and justification>`
-- `<decision and justification>`
+- **Structure:** `src/pages/` (one Page Object per screen plus a `NavBar` component, all extend `BasePage`),
+  `src/data/` (test data), `src/config/env.ts` (env vars), `src/utils/price.ts` (price parsing and
+  formatting), `tests/fixtures.ts` (Page Objects as fixtures). Specs stay in the folders fixed by the exam
+  (`tests/cart`, `tests/checkout`); `tests/legacy` is untouched.
+- **Page Objects:** locators are `get` properties (lazy, re-evaluated against the live page) and methods are
+  user actions. **No assertions inside Page Objects**: specs own the checks, so a failure points at the
+  requirement, not at a helper. If the cart UI changes, only `CartPage.ts` changes.
+- **Fixtures:** specs receive `homePage`, `cartPage`, … as parameters and never call `new XxxPage(page)`.
+  Each test gets its own browser context, so the cart is always empty at start (independent, parallel-safe).
+- **Data and oracles:** the search term and product name live in `src/data/products.ts`. The expected price
+  is **captured at runtime** from the search card (`{unitPrice}`) and every later screen is compared against
+  it, so a catalogue price change does not break the test. Payment is Cash on Delivery (no card data).
+- **Credentials:** read only from `.env` through `src/config/env.ts`. The lazy getters throw a clear error if
+  a variable is missing, and TC01 does not need them. `.env` is git-ignored.
+- **Config changes:** `testIdAttribute: 'data-test'` (Toolshop's test contract) and `expect.timeout` of 10 s
+  (the shared demo API was observed answering in more than 5 s; justified in a comment, no fixed waits added).
+- **AI tooling:** I reused five skills from my course framework in `.claude/skills/` (locators and waits, POM,
+  TC specification, test data, git standards), each with a Toolshop adaptation block, plus lean versions of
+  my two TC-lifecycle guide prompts (specify, then automate).
 
 ### 2.2 Functional implementation (35%)
 
 | TC | Spec file | Status |
 |---|---|---|
-| TC01 | `tests/cart/TC01-search-and-add-to-cart.spec.ts` | `<passes / fails>` |
-| TC02 | `tests/checkout/TC02-checkout-authenticated-user.spec.ts` | `<passes / fails>` |
+| TC01 | `tests/cart/TC01-search-and-add-to-cart.spec.ts` | passes |
+| TC02 | `tests/checkout/TC02-checkout-authenticated-user.spec.ts` | passes |
 
 **Implementation checklist** (mark with `x`):
 
-- [ ] No `waitForTimeout` in my code
-- [ ] `getByTestId` / `getByRole` / `getByLabel` / `getByPlaceholder` locators (CSS only when justified with a comment)
-- [ ] Web-first assertions (`await expect(locator)...`) — no `expect(await ...textContent())`
-- [ ] TC01 validates **product, quantity and price** in the cart
-- [ ] TC02 reaches the **order confirmation** and validates it
-- [ ] After every navigation I assert that the page loaded
-- [ ] Credentials read from `.env` / `process.env`, not written in code
-- [ ] Tests are independent (each one can run on its own)
-- [ ] `npm run typecheck` with no errors
+- [x] No `waitForTimeout` in my code
+- [x] `getByTestId` / `getByRole` / `getByLabel` / `getByPlaceholder` locators (CSS only when justified with a comment)
+- [x] Web-first assertions (`await expect(locator)...`) — no `expect(await ...textContent())`
+- [x] TC01 validates **product, quantity and price** in the cart
+- [x] TC02 reaches the **order confirmation** and validates it
+- [x] After every navigation I assert that the page loaded
+- [x] Credentials read from `.env` / `process.env`, not written in code
+- [x] Tests are independent (each one can run on its own)
+- [x] `npm run typecheck` with no errors
 
-**Execution evidence** (`npx playwright test tests/cart tests/checkout`):
+> Note: `textContent()` is used once per spec only to **capture** `{unitPrice}`, right after a web-first
+> `toHaveText(/^\$\d+\.\d{2}$/)` assertion has proven the value is rendered. It is never used to assert.
+
+**Execution evidence** (`npx playwright test tests/cart tests/checkout`, 2026-12-03):
 
 ```text
-<paste the full command output here — it must show the tests passing>
+Running 2 tests using 2 workers
+  ok 1 [chromium] › tests\cart\TC01-search-and-add-to-cart.spec.ts:19:3 › Cart › TC01 - user can search a product and add it to the cart (10.4s)
+  ok 2 [chromium] › tests\checkout\TC02-checkout-authenticated-user.spec.ts:19:3 › Checkout › TC02 - authenticated user can complete the checkout (14.9s)
+  2 passed (16.3s)
 ```
 
-HTML report: screenshot in `evidence/report.png` — [ ] included
+Stability check (`npx playwright test tests/cart tests/checkout --repeat-each=3 --workers=2`): **6 passed (36.1s)**.
+
+HTML report: screenshot in `evidence/report.png` — [x] included
+(plus `evidence/report-tc01-steps.png` and `evidence/report-tc02-steps.png` with the step breakdown).
 
 ### AI usage — manual adjustments
 
@@ -177,10 +207,10 @@ In addition to the `// AI-ADJUSTMENT:` comment in each spec, summarize here:
 
 | # | What the AI suggested | What was wrong / why it did not work | What you adjusted manually |
 |---|---|---|---|
-| 1 | `<...>` | `<...>` | `<...>` |
-| 2 | | | |
-
-<!-- If you did not use AI, write: "No AI was used." -->
+| 1 | `waitForResponse` filtered on `method() === 'GET'` for `/products/search` | Timed out: Toolshop sends the search (and the product list) with the HTTP `QUERY` method and the term in the JSON body | Match on the URL path + body `q === term`; register the listener before the action |
+| 2 | Wait for the home product cards with the default 5 s assertion timeout | Failed once: the public demo API answered in more than 5 s and the cards rendered empty | Wait for the `/products` response in `HomePage.open()` and raise `expect.timeout` to 10 s with a justification comment |
+| 3 | Synchronise the search on the `Searched for: …` caption and click the first card | Observed: the caption appears while the old 9 cards are still shown, and the first "Pliers" card is *Combination Pliers* (out of stock) | Wait for `search_completed` and select the card by its exact heading name |
+| 4 | Billing address fields from older Toolshop docs (`address`, `postcode`) | The live form has `country` (select), `postal_code`, `house_number`, `street`, `city`, `state` | Wrote `CheckoutPage` and `src/data/checkout.ts` against the observed test ids |
 
 ---
 
