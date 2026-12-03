@@ -28,7 +28,7 @@ test.describe('Cart', () => {
 
     await test.step('1. Precondition: home page is loaded', async () => {
       const products = await homePage.open();
-      expect(products.ok(), 'GET /products should succeed').toBeTruthy();
+      expect(products.ok(), '/products should succeed').toBeTruthy();
       await expect(page).toHaveURL('/');
       await expect(homePage.searchInput).toBeVisible();
       await expect(homePage.productNames.first()).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('Cart', () => {
 
     await test.step(`2. Search "${searchTerm}"`, async () => {
       const response = await homePage.search(searchTerm);
-      expect(response.ok(), 'GET /products/search should succeed').toBeTruthy();
+      expect(response.ok(), '/products/search should succeed').toBeTruthy();
 
       await expect(homePage.searchCaption).toHaveText(`Searched for: ${searchTerm}`);
       await expect(homePage.searchResults).toBeVisible();
