@@ -36,7 +36,7 @@ hardcoded in the specs: prices and names are captured at runtime (`{productName}
 | # | Step (one action) | Expected result (exact and verifiable) |
 |---|---|---|
 | 1 | Open `/` | URL is `/`; search box (`search-query`) visible; at least one product card visible |
-| 2 | Type `Pliers` in the search box and click **Search** | `GET /products/search?q=Pliers` returns 200; caption `Searched for: Pliers`; every result name contains "Pliers"; card *Slip Joint Pliers* visible with price `{unitPrice}` (e.g. `$9.17`) |
+| 2 | Type `Pliers` in the search box and click **Search** | `QUERY /products/search` with body `{"q":"Pliers"}` returns 200; results container switches to `search_completed`; caption `Searched for: Pliers`; every result name contains "Pliers"; card *Slip Joint Pliers* visible with price `{unitPrice}` (e.g. `$9.17`) |
 | 3 | Open the card whose name is exactly `Slip Joint Pliers` | URL matches `/product/{id}`; heading `product-name` = `Slip Joint Pliers`; `unit-price` = `{unitPrice}` without `$`; quantity input = `1` |
 | 4 | Click **Add to cart** | Toast `Product added to shopping cart.` visible; cart badge (`cart-quantity`) = `1` |
 | 5 | Click the cart icon (`nav-cart`) | URL is `/checkout`; exactly 1 cart row |
@@ -170,6 +170,12 @@ One row per problem in table 1.2 (same ID).
   it, so a catalogue price change does not break the test. Payment is Cash on Delivery (no card data).
 - **Credentials:** read only from `.env` through `src/config/env.ts`. The lazy getters throw a clear error if
   a variable is missing, and TC01 does not need them. `.env` is git-ignored.
+- **One stubbed endpoint, on purpose:** TC02 answers `GET /postcode-lookup` with its own address via
+  `page.route` (`src/pages/CheckoutPage.ts:71`). That endpoint is address autocomplete, not part of REQ-2,
+  and its late responses overwrote the typed address, so `POST /invoices` returned 422 under parallel load.
+  The stubbed values equal the real lookup answer for AT 1160 / 98. The order itself is **not** mocked:
+  login, cart, payment check and `POST /invoices` all hit the real API, and the test asserts the address
+  sent in the order request and the invoice number from its response.
 - **Config changes:** `testIdAttribute: 'data-test'` (Toolshop's test contract) and `expect.timeout` of 10 s
   (the shared demo API was observed answering in more than 5 s; justified in a comment, no fixed waits added).
 - **AI tooling:** I reused five skills from my course framework in `.claude/skills/` (locators and waits, POM,
@@ -203,7 +209,9 @@ address changes):
 
 ```text
 Running 2 tests using 2 workers
-  2 passed (13.1s)
+  ok 1 [chromium] › tests\cart\TC01-search-and-add-to-cart.spec.ts:19:3 › Cart › TC01 - user can search a product and add it to the cart (7.6s)
+  ok 2 [chromium] › tests\checkout\TC02-checkout-authenticated-user.spec.ts:26:3 › Checkout › TC02 - authenticated user can complete the checkout (10.5s)
+  2 passed (11.9s)
 ```
 
 Stability: before the changes, `--repeat-each=3 --workers=2` gave **6 passed (36.1s)**. Later in the day,
