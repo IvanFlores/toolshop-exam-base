@@ -17,6 +17,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { open: 'never' }], ['list']],
+  // Toolshop is a shared public demo whose API sometimes answers in >5 s (observed 2026-12-03).
+  // Web-first assertions retry up to 10 s instead of the 5 s default; no fixed waits are added.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: process.env.BASE_URL ?? 'https://practicesoftwaretesting.com',
     // Toolshop exposes a data-test contract on its elements → getByTestId('x') targets [data-test="x"].
