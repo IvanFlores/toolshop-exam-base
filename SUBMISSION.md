@@ -89,19 +89,35 @@ List **each** problem separately. Categories: Selector · Synchronization · Ass
 
 | ID | Line(s) | Category | Problem found | Why it can make the test fail (risk) | Severity (High/Medium/Low) |
 |---|---|---|---|---|---|
-| P01 | `<n>` | `<category>` | `<what is wrong>` | `<concrete consequence>` | `<...>` |
-| P02 | | | | | |
-| P03 | | | | | |
-| P04 | | | | | |
-| P05 | | | | | |
-| P06 | | | | | |
-| P07 | | | | | |
-| P08 | | | | | |
+| P01 | 10 | Selector | `button.btn-secondary` is a Bootstrap styling class shared by several buttons. | **Fails today**: strict mode violation, it resolves to 2 elements (`Filters` and `Search`) — see the run output below. Any new secondary button breaks it again. | High |
+| P02 | 9 | Selector | `input.form-control` is a generic Bootstrap class, not the search box identity. | Every form input on the page has that class; adding any input to the home page (filters, newsletter) causes a strict-mode violation or fills the wrong field. | High |
+| P03 | 14 | Selector / Coverage | `.card` + `.first()` picks a product **by position**, not by the searched name. | The order depends on sort/data: today the first card for "Pliers" is *Combination Pliers*, which is **Out of stock** (Add to cart disabled) — the test clicks the wrong product, and stale cards from before the search can also be clicked (see P05). | High |
+| P04 | 12, 16, 20 | Synchronization | Fixed waits `waitForTimeout(3000/2000/2000)`. | 7 s wasted on every run; on a slow API/CI they are too short (flaky), on a fast one they are pure waste. They wait for *time*, not for the state the next step needs. | High |
+| P05 | 10–14 | Synchronization | No wait for the search **result** (API response / `search_completed`). | Observed: the results list keeps the previous 9 cards (`search_started`) until `/products/search` returns, so `.card.first()` can click a product from the unfiltered list. | High |
+| P06 | 18 | Selector | `#btn-add-to-cart` relies on an implementation id instead of the test contract (`data-test="add-to-cart"`) or role (`button "Add to cart"`). | Ids are renamed in refactors without notice; the app exposes `data-test` precisely to avoid this. | Medium |
+| P07 | 22 | Selector | `#lblCartCount` implementation id for the cart badge (contract is `data-test="cart-quantity"`). | Same as P06; also the badge only exists after the first add, so `textContent()` can return `null` immediately. | Medium |
+| P08 | 22–23 | Assertion | `expect(await locator.textContent()).toBe('1')` reads the value **once** (no retry). | If the badge updates a few ms later (async cart API), the assertion fails even though the app is correct; with the fixed wait removed it fails almost always. Needs `await expect(locator).toHaveText('1')`. | High |
+| P09 | 6–23 | Coverage | The requirement is "product, quantity and **price** in the cart" but the script never opens the cart; it only checks a badge counter. | A wrong product, wrong price or wrong quantity in the cart would still pass (false positive). No check that the page loaded, that the search ran, or that the right product was opened. | High |
+| P10 | 7 | Configuration | Absolute URL `https://practicesoftwaretesting.com/` hardcoded instead of `page.goto('/')` with `baseURL`. | Cannot run against another environment (local/staging/CI) without editing code; diverges from `playwright.config.ts`. | Medium |
+| P11 | 9, 23 | Test data | Magic values `'Pliers'` and `'1'` inline; expected value assumes an empty cart. | Data changes require code edits; if the cart is not empty (shared state / reused context) the badge is not `1`. | Low |
+| P12 | 1–24 | Structure / Maintainability | No Page Objects, no `test.step`, no fixtures, test title does not match what is verified; `testIdAttribute` not configured. | Locators are duplicated in every spec; one UI change requires editing every test; reports are hard to read when it fails. | Medium |
 
-**Result of running the initial script** (`npm run test:legacy`):
+**Result of running the initial script** (`npm run test:legacy`, 2026-12-03):
 
 ```text
-<paste the output summary here: passed / failed, error message>
+Running 1 test using 1 worker
+  x  1 [chromium] › tests\legacy\initial-script.spec.ts:6:1 › User can add a product to cart (5.5s)
+
+  1) [chromium] › tests\legacy\initial-script.spec.ts:6:1 › User can add a product to cart
+
+    Error: locator.click: Error: strict mode violation: locator('button.btn-secondary') resolved to 2 elements:
+        1) <button type="button" data-test="filters" ... class="btn btn-secondary d-block d-md-none btn-block mb-3">…</button> aka locator('button').filter({ hasText: 'Filters' })
+        2) <button type="submit" data-test="search-submit" class="btn btn-secondary">Search </button> aka locator('[data-test="search-submit"]')
+
+    > 10 |   await page.locator('button.btn-secondary').click();
+
+  1 failed
+    [chromium] › tests\legacy\initial-script.spec.ts:6:1 › User can add a product to cart
 ```
 
 ---
