@@ -1,3 +1,4 @@
+import type { Response } from '@playwright/test';
 import type { BillingAddress } from '../data/checkout';
 import { BasePage } from './BasePage';
 
@@ -58,6 +59,29 @@ export class CheckoutPage extends BasePage {
     await this.proceedFromSignInButton.click();
   }
 
+  /**
+   * Observed: Toolshop calls `GET /postcode-lookup` whenever country, postal code or house number
+   * change (also when the shared account's profile pre-fills them) and overwrites street, city and
+   * state with every response, in arrival order. A late response for the profile's postcode (which
+   * other users can change) could replace the typed address, and `POST /invoices` rejects (422) an
+   * address that does not match the lookup. The lookup is answered with the test's own address
+   * (which equals the real lookup for it, see src/data/checkout.ts) so whatever fires, the
+   * submitted address is deterministic. Call before opening /checkout.
+   */
+  async stubPostcodeLookup(address: BillingAddress): Promise<void> {
+    await this.page.route('**/postcode-lookup*', (route) =>
+      route.fulfill({
+        json: {
+          street: address.street,
+          house_number: address.houseNumber,
+          city: address.city,
+          state: address.state,
+          postcode: address.postalCode,
+        },
+      }),
+    );
+  }
+
   async fillBillingAddress(address: BillingAddress): Promise<void> {
     await this.countrySelect.selectOption({ label: address.country });
     await this.postalCodeInput.fill(address.postalCode);
@@ -75,7 +99,24 @@ export class CheckoutPage extends BasePage {
     await this.paymentMethodSelect.selectOption({ label: method });
   }
 
-  async confirm(): Promise<void> {
+  /** First click on `finish`: validates the payment. Returns the `POST /payment/check` response. */
+  async confirmPayment(): Promise<Response> {
+    return this.clickFinishAndWaitFor('/payment/check');
+  }
+
+  /**
+   * Second click on `finish`: creates the order. Returns the `POST /invoices` response
+   * (its JSON body carries `invoice_number`, e.g. "INV-2026000055").
+   */
+  async placeOrder(): Promise<Response> {
+    return this.clickFinishAndWaitFor('/invoices');
+  }
+
+  private async clickFinishAndWaitFor(path: string): Promise<Response> {
+    const response = this.page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith(path),
+    );
     await this.confirmButton.click();
+    return response;
   }
 }
