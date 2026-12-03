@@ -18,43 +18,70 @@
 
 ### 1.1 Test case design (20%)
 
-At least 2 TCs: one per requirement. Copy the block for each TC.
+Two positive end-to-end TCs (one per requirement) plus one negative TC derived from REQ-1.
+Values marked *observed 2026-12-03* were read on the live site in read-only mode; they are **not**
+hardcoded in the specs: prices and names are captured at runtime (`{productName}`, `{unitPrice}`).
 
-#### TC01 — `<title>`
+#### TC01 — Search a product and add it to the cart (product, quantity and price are correct)
 
 | Field | Content |
 |---|---|
 | Requirement | `REQ-1 Search and cart` |
-| Objective | `<what behavior this TC validates and why it matters>` |
-| Type | `<positive / negative / edge>` |
-| Preconditions | `<required state before starting: user, empty cart, existing product…>` |
-| Test data | `<product, quantity, expected price and where that value comes from>` |
-| Postconditions | `<state the system is left in / cleanup needed>` |
+| Objective | Verify that a visitor can find a product with the search box, add it to the cart, and that the cart shows the **same product, quantity 1, unit price, line total and cart total** as the catalogue. Protects the core revenue path (wrong price/quantity in the cart = wrong order). |
+| Type | Positive (happy path) |
+| Preconditions | Anonymous visitor in a fresh browser context (empty cart, no session). Product *Pliers* exists and is in stock (*observed 2026-12-03*: id `01M8XWDS301XZ8MQR2E11K3S4E`). |
+| Test data | Search term `Pliers` (`src/data/products.ts`). Quantity `1` (default). Expected price = `{unitPrice}` **captured from the search-result card** of the exact product *Pliers* (*observed* `$12.01`) — the catalogue is the oracle, so a price change in the DB does not break the test. |
+| Postconditions | One cart (session-scoped) with 1 × Pliers is left in the browser context; it is discarded when the context closes — no cleanup needed. |
 
 | # | Step (one action) | Expected result (exact and verifiable) |
 |---|---|---|
-| 1 | `<action>` | `<result>` |
-| 2 | `<action>` | `<result>` |
-| 3 | `<action>` | `<result>` |
+| 1 | Open `/` | URL is `/`; search box (`search-query`) visible; at least one product card visible |
+| 2 | Type `Pliers` in the search box and click **Search** | `GET /products/search?q=Pliers` returns 200; caption `Searched for: Pliers`; every result name contains "Pliers"; card *Pliers* visible with price `{unitPrice}` (e.g. `$12.01`) |
+| 3 | Open the card whose name is exactly `Pliers` | URL matches `/product/{id}`; heading `product-name` = `Pliers`; `unit-price` = `{unitPrice}` without `$`; quantity input = `1` |
+| 4 | Click **Add to cart** | Toast `Product added to shopping cart.` visible; cart badge (`cart-quantity`) = `1` |
+| 5 | Click the cart icon (`nav-cart`) | URL is `/checkout`; exactly 1 cart row |
+| 6 | Read the cart row and total | `product-title` = `Pliers`; `product-quantity` value = `1`; `product-price` = `{unitPrice}`; `line-price` = `{unitPrice}` × 1; `cart-total` = `{unitPrice}` |
 
-#### TC02 — `<title>`
+#### TC02 — Authenticated user completes the checkout up to the order confirmation
 
 | Field | Content |
 |---|---|
 | Requirement | `REQ-2 Checkout` |
-| Objective | `<...>` |
-| Type | `<...>` |
-| Preconditions | `<...>` |
-| Test data | `<address, payment method, product…>` |
-| Postconditions | `<...>` |
+| Objective | Verify that a signed-in customer can go from the cart through the 4 checkout steps (Cart → Sign in → Billing address → Payment) and gets a successful payment and an order confirmation with an invoice number. |
+| Type | Positive (happy path, end-to-end) |
+| Preconditions | Account `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD` exists (read from `.env`, never written in code). Fresh browser context. The product to buy is in stock. |
+| Test data | Credentials: `.env` (Secret). Product: `Pliers` (Reference, searched like TC01). Billing address: `src/data/checkout.ts` (country, postal code, house number, street, city, state). Payment method: `Cash on Delivery` (needs no extra card data → no sensitive data in the repo). |
+| Postconditions | A new order/invoice is created for the shared customer account (accepted side effect on a public demo; no delete endpoint for customers). Cart is emptied by the order. |
 
 | # | Step (one action) | Expected result (exact and verifiable) |
 |---|---|---|
-| 1 | `<action>` | `<result>` |
-| 2 | `<action>` | `<result>` |
-| 3 | `<action>` | `<result>` |
+| 1 | Open `/auth/login` and sign in with `.env` credentials | URL is `/account`; heading `My account`; user menu (`nav-menu`) visible |
+| 2 | Search `Pliers`, open the product and click **Add to cart** | Cart badge = `1`; `{unitPrice}` captured from the product page |
+| 3 | Open the cart and click **Proceed to checkout** (`proceed-1`) | Step 2 shows the user is already logged in; `proceed-2` visible |
+| 4 | Click **Proceed to checkout** (`proceed-2`) | Billing address form visible (`street`, `city`, `state`, `country`, `postal_code`) |
+| 5 | Fill/verify the billing address and click **Proceed to checkout** (`proceed-3`) | Payment form visible (`payment-method`) |
+| 6 | Select `Cash on Delivery` and click **Confirm** (`finish`) | `payment-success-message` = `Payment was successful` |
+| 7 | Click **Confirm** (`finish`) again | Order confirmation visible: text `Thanks for your order! Your invoice number is INV-<digits>`; invoice number matches `/INV-\d+/` |
 
-<!-- Optional TC03+: negative or edge cases (e.g. quantity > 1, search with no results). -->
+#### TC03 (optional, negative) — Search with no results
+
+| Field | Content |
+|---|---|
+| Requirement | `REQ-1 Search and cart` |
+| Objective | A search that matches nothing must show a clear "no results" state instead of stale products. |
+| Type | Negative |
+| Preconditions | Fresh context on `/` |
+| Test data | Search term `zzz-no-such-tool` (cannot exist in the catalogue) |
+| Postconditions | None |
+
+| # | Step (one action) | Expected result (exact and verifiable) |
+|---|---|---|
+| 1 | Open `/`, search `zzz-no-such-tool` | Results container switches to `search_completed`; `search-result-count` = `0 products found for 'zzz-no-such-tool'`; `no-results` = `There are no products found.`; 0 product cards (*observed 2026-12-03*) |
+
+> Design note (observed): the caption `Searched for: …` appears **before** the results are replaced
+> (container `data-test="search_started"` still shows the previous 9 cards and a stale count). The
+> caption alone is therefore **not** a valid sync point — wait for `search_completed` or the
+> `/products/search` response.
 
 ### 1.2 Initial script audit (25%)
 
