@@ -1,6 +1,6 @@
 import { env } from '../../src/config/env';
 import { billingAddress, paymentMethod } from '../../src/data/checkout';
-import { pliers } from '../../src/data/products';
+import { slipJointPliers } from '../../src/data/products';
 import { formatPrice, parsePrice } from '../../src/utils/price';
 import { expect, test } from '../fixtures';
 
@@ -25,7 +25,7 @@ test.describe('Checkout', () => {
     cartPage,
     checkoutPage,
   }) => {
-    const { searchTerm, productName } = pliers;
+    const { searchTerm, productName } = slipJointPliers;
     let unitPrice = 0;
 
     await test.step('1. Precondition: user is authenticated', async () => {
